@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141414">
+  <title>色球接力 · Color Relay</title>
+  <script>
+    try {
+      if (localStorage.getItem('color-relay.appearance') === 'light') {
+        document.documentElement.dataset.appearance = 'light';
+      }
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="style.css?v=game-over">
+  <script defer src="lobby-stars.js"></script>
+  <script type="module" src="main.mjs?v=game-over"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="topbar-actions">
+        <button id="open-instructions" class="button outline" type="button" data-text="instructions" aria-haspopup="dialog" aria-controls="instructions">游戏说明</button>
+        <button id="appearance" class="button outline appearance" type="button">
+          <span class="appearance-icon" aria-hidden="true"></span>
+          <span id="appearance-label">浅色模式</span>
+        </button>
+        <button id="language" class="button outline" type="button" lang="en" aria-label="Switch to English" disabled>English</button>
+      </div>
+    </header>
+
+    <section id="lobby" class="lobby" aria-labelledby="lobby-title">
+      <div class="intro">
+        <div class="intro-copy">
+          <p id="lobby-kicker" class="eyebrow" lang="en">COLOR RELAY</p>
+          <h1 id="lobby-title">色球<span>接力</span></h1>
+          <div class="intro-copy-spacer" aria-hidden="true"></div>
+          <dl id="round-result" class="round-stats result-stats" hidden>
+            <div>
+              <dt data-text="bestCombo">最大 Combo</dt>
+              <dd class="record-stat"><span id="result-combo">0</span><span class="record-badge" data-record-stat="maxCombo" data-text="newRecord" hidden>新纪录</span></dd>
+            </div>
+            <div>
+              <dt data-text="roundScore">本局得分</dt>
+              <dd class="record-stat"><span id="result-score">0</span><span class="record-badge" data-record-stat="score" data-text="newRecord" hidden>新纪录</span></dd>
+            </div>
+          </dl>
+          <button id="start" class="button start" type="button" data-text="startGame">开始游戏</button>
+          <p id="file-launch-hint" class="file-launch-hint" hidden><span data-text="fileHint">请用启动脚本打开游戏以加载玻璃折射效果 </span><a href="http://127.0.0.1:18765/" data-text="localPage">打开本机游戏页</a></p>
+        </div>
+        <div class="intro-art" aria-hidden="true">
+          <canvas id="lobby-stars" class="lobby-stars"></canvas>
+          <span class="orb art-red" data-color="red"></span>
+          <span class="orb art-blue" data-color="blue"></span>
+          <span class="orb art-yellow" data-color="yellow"></span>
+        </div>
+      </div>
+
+      <div class="handoff" data-label="handoff" aria-label="颜色接力">
+        <section class="handoff-side">
+          <h2 data-text="lastRound">上局结果</h2>
+          <div id="last-palette" class="palette"></div>
+        </section>
+        <span class="handoff-arrow arrow" aria-hidden="true"></span>
+        <section class="handoff-side">
+          <h2 data-text="nextRound">本局开场</h2>
+          <div id="next-palette" class="palette"></div>
+        </section>
+      </div>
+      <section id="leaderboard" class="leaderboard" aria-labelledby="leaderboard-title" hidden>
+        <h2 id="leaderboard-title" data-text="leaderboard">最近20局游戏记录</h2>
+        <table class="game-records" aria-labelledby="leaderboard-title">
+          <thead>
+            <tr>
+              <th scope="col" data-text="gameRecord">游戏记录</th>
+              <th scope="col" data-text="recordScore">得分</th>
+              <th scope="col" data-text="bestCombo">最大 Combo</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-list"></tbody>
+        </table>
+        <button id="older-records-toggle" class="button outline older-records-toggle" type="button"
+          aria-expanded="false" aria-controls="older-records" data-text="showOlderRecords" hidden>展开更多记录</button>
+        <div id="older-records" class="older-records" role="region" tabindex="0"
+          data-label="olderRecords" aria-label="更早的游戏记录" hidden>
+          <table class="game-records">
+            <thead class="record-head-hidden">
+              <tr>
+                <th scope="col"><span data-text="gameRecord">游戏记录</span></th>
+                <th scope="col"><span data-text="recordScore">得分</span></th>
+                <th scope="col"><span data-text="bestCombo">最大 Combo</span></th>
+              </tr>
+            </thead>
+            <tbody id="older-records-list"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section id="game" class="game" data-label="arena" aria-label="双人游戏区" tabindex="-1" hidden>
+      <div class="board">
+        <div class="board-head">
+          <div id="hearts" class="hearts" role="img" aria-label="三颗红心"></div>
+        </div>
+        <div id="arena" class="arena">
+          <canvas id="launch-ring" class="launch-ring" aria-hidden="true"></canvas>
+          <canvas id="receive-ring" class="receive-ring" aria-hidden="true"></canvas>
+          <div class="flight-guide" aria-hidden="true"></div>
+          <div id="orbit-ring" class="orbit-ring" aria-hidden="true"><i></i><i></i><i></i></div>
+          <canvas id="sand-trail" class="spell-effects" aria-hidden="true"></canvas>
+          <div id="queue" class="balls" aria-hidden="true"></div>
+          <div id="orbit" class="balls" aria-hidden="true"></div>
+          <canvas id="spell-effects" class="spell-effects" aria-hidden="true"></canvas>
+          <div id="flights" class="balls" aria-hidden="true"></div>
+          <div class="fuse-readout">
+            <strong id="time-text">3.00<span> s</span></strong>
+            <span id="timer-label" class="timer-label">按 A 发球</span>
+          </div>
+          <dl class="round-stats live-stats">
+            <div><dt>Combo</dt><dd id="live-combo">0</dd></div>
+            <div><dt data-text="score">积分</dt><dd id="live-score">0</dd></div>
+          </dl>
+        </div>
+        <div class="board-foot">
+          <div id="feedback" class="feedback" role="status"></div>
+          <div id="target" class="target" hidden>
+            <span class="target-caption" data-text="target">恢复血量</span>
+            <div id="target-formula" class="target-formula" role="img"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="instructions" class="instructions" aria-labelledby="instructions-title">
+    <h2 id="instructions-title" data-text="instructions">游戏说明</h2>
+    <dl class="instructions-keys">
+      <dt><kbd>A</kbd></dt>
+      <dd data-text="instructionsLaunch">从左侧发射球</dd>
+      <dt><kbd>L</kbd></dt>
+      <dd data-text="instructionsTurn">旋转右侧轨道</dd>
+    </dl>
+    <p data-text="instructionsMatch">让同色球相撞得分。</p>
+    <p data-text="instructionsRestore">当彩球占用一格血量时，混出对应颜色即可恢复一颗红心。</p>
+    <form method="dialog">
+      <button class="button outline" type="submit" data-text="closeInstructions" autofocus>关闭</button>
+    </form>
+  </dialog>
+  <dialog id="round-summary" class="round-summary" aria-labelledby="round-summary-title">
+    <header class="round-summary-header">
+      <h2 id="round-summary-title" data-text="roundSummary">游戏结束</h2>
+      <dl class="round-stats round-summary-stats">
+        <div>
+          <dt data-text="bestCombo">最大 Combo</dt>
+          <dd id="summary-combo">0</dd>
+        </div>
+        <div>
+          <dt data-text="roundScore">本局得分</dt>
+          <dd id="summary-score">0</dd>
+        </div>
+      </dl>
+    </header>
+    <footer class="round-summary-footer">
+      <button id="close-summary" class="button outline" type="button" data-text="continueToResults" autofocus>继续</button>
+    </footer>
+  </dialog>
+  <div id="fallen-balls" class="fallen-balls" aria-hidden="true"></div>
+  <canvas id="mix-ripple" class="mix-ripple" aria-hidden="true" hidden></canvas>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('start').hidden = true;
+      document.getElementById('file-launch-hint').hidden = false;
+    }
+  </script>
+</body>
+</html>
