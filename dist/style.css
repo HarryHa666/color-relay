@@ -405,10 +405,9 @@ button:disabled { opacity: .56; cursor: default; }
 }
 .touch-action {
   --touch-rim: #ffffff73;
-  display: grid; place-content: center; inline-size: var(--touch-size); min-inline-size: 0;
-  aspect-ratio: 1; margin: 0; padding: 5px; border: 1px solid var(--touch-rim); border-radius: 50%;
-  color: var(--text); font: 650 clamp(.72rem, 2.9dvh, .87rem)/1.2 var(--ui-font);
-  text-align: center; cursor: pointer; touch-action: none; user-select: none;
+  inline-size: var(--touch-size); aspect-ratio: 1; margin: 0; padding: 0;
+  border: 1px solid var(--touch-rim); border-radius: 50%;
+  cursor: pointer; touch-action: none; user-select: none;
   background:
     radial-gradient(ellipse at 29% 18%, #fff6 0%, transparent 37%),
     radial-gradient(ellipse at 75% 89%, #fff4 0%, transparent 46%),
@@ -425,7 +424,7 @@ button:disabled { opacity: .56; cursor: default; }
 }
 :root[data-appearance="light"] .touch-action { --touch-rim: #6c6c6c66; }
 :root[data-controls="touch"] .board-foot {
-  --touch-size: clamp(48px, 16dvh, 72px);
+  --touch-size: clamp(58px, 20dvh, 94px);
   grid-template-columns: var(--touch-size) minmax(0, 1fr) var(--touch-size);
   grid-template-areas: "launch feedback rotate" "launch restore rotate";
   column-gap: clamp(8px, 2.5cqw, 25px);

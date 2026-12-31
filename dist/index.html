@@ -12,7 +12,7 @@
       }
     } catch {}
   </script>
-  <link rel="stylesheet" href="style.css?v=touch-controls">
+  <link rel="stylesheet" href="style.css?v=touch-controls-2">
   <script defer src="lobby-stars.js"></script>
   <script type="module" src="main.mjs?v=touch-controls"></script>
 </head>
@@ -125,13 +125,13 @@
           </dl>
         </div>
         <div class="board-foot">
-          <button id="touch-launch" class="touch-action touch-launch" type="button" data-text="touchLaunch" hidden>发球</button>
+          <button id="touch-launch" class="touch-action touch-launch" type="button" data-label="touchLaunch" aria-label="发球" hidden></button>
           <div id="feedback" class="feedback" role="status"></div>
           <div id="target" class="target" hidden>
             <span class="target-caption" data-text="target">恢复血量</span>
             <div id="target-formula" class="target-formula" role="img"></div>
           </div>
-          <button id="touch-rotate" class="touch-action touch-rotate" type="button" data-text="touchRotate" hidden>转动轨道</button>
+          <button id="touch-rotate" class="touch-action touch-rotate" type="button" data-label="touchRotate" aria-label="转动轨道" hidden></button>
         </div>
       </div>
     </section>
