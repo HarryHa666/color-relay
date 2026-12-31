@@ -1,4 +1,4 @@
-import { COLORS } from './game.mjs?v=round-history';
+import { COLORS } from './game.mjs?v=touch-controls';
 
 export const MESSAGES = {
   'zh-CN': {

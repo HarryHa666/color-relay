@@ -1,4 +1,4 @@
-import { LEADERBOARD_LIMIT, MIXES, Relay, readLeaderboard, readResult, saveLeaderboard, saveResult } from './game.mjs?v=round-history';
+import { LEADERBOARD_LIMIT, MIXES, Relay, readLeaderboard, readResult, saveLeaderboard, saveResult } from './game.mjs?v=touch-controls';
 import { MIX_RIPPLE_MS, SpellEffects, animateOrbLight, animateHeartRestoration } from './spell-effects.mjs';
 import { unlockLaunchAudio, playLaunchAudio, playRestoreAudio } from './launch-audio.mjs';
 import { MESSAGES } from './locale.mjs?v=touch-controls';
