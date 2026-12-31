@@ -1,13 +1,19 @@
 import { LEADERBOARD_LIMIT, MIXES, Relay, readLeaderboard, readResult, saveLeaderboard, saveResult } from './game.mjs?v=round-history';
 import { MIX_RIPPLE_MS, SpellEffects, animateOrbLight, animateHeartRestoration } from './spell-effects.mjs';
 import { unlockLaunchAudio, playLaunchAudio, playRestoreAudio } from './launch-audio.mjs';
-import { MESSAGES } from './locale.mjs?v=game-over';
+import { MESSAGES } from './locale.mjs?v=touch-controls';
 
 const $ = (id) => document.getElementById(id);
 const storage = (() => {
   try { return localStorage; } catch { return null; }
 })();
 const languageKey = 'color-relay.language';
+const displayModeKey = 'color-relay.display-mode';
+let preferredDisplayMode;
+try {
+  const savedMode = storage?.getItem(displayModeKey);
+  if (savedMode === 'touch' || savedMode === 'keyboard') preferredDisplayMode = savedMode;
+} catch {}
 let language = 'zh-CN';
 try { if (storage?.getItem(languageKey) === 'en') language = 'en'; } catch {}
 let copy = MESSAGES[language];
@@ -18,6 +24,10 @@ let lobbyView;
 const lobby = $('lobby');
 const gameScreen = $('game');
 const startButton = $('start');
+const displayModeButton = $('display-mode');
+const landscapePrompt = $('landscape-prompt');
+const touchLaunch = $('touch-launch');
+const touchRotate = $('touch-rotate');
 const roundResult = $('round-result');
 const instructions = $('instructions');
 const roundSummary = $('round-summary');
@@ -33,6 +43,8 @@ const feedback = $('feedback');
 const timeText = $('time-text');
 const timerLabel = $('timer-label');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const touchPrimary = matchMedia('(pointer: coarse)');
+const portrait = matchMedia('(orientation: portrait)');
 const effects = new SpellEffects($('spell-effects'), $('sand-trail'), $('mix-ripple'),
   $('launch-ring'), $('receive-ring'), $('orbit-ring'), reducedMotion);
 let frame = 0;
@@ -43,8 +55,10 @@ let entryActions;
 let restoringHeart;
 let fuseWipeStarted = null;
 let fuseWhite = 0;
-let instructionsOpenedAt = null;
+let touchLayout = false;
+let pausedAt = null;
 let pausedDuration = 0;
+let pendingSummary;
 
 const FULL_TURN = Math.PI * 2;
 const INHERITED_SLOT = 2;
@@ -57,7 +71,7 @@ const ENTRY_ORBITS = {
 };
 
 function gameTime() {
-  return (instructionsOpenedAt ?? performance.now()) - pausedDuration;
+  return (pausedAt ?? performance.now()) - pausedDuration;
 }
 
 function element(className, textContent = '') {
@@ -121,14 +135,20 @@ function setOlderRecordsExpanded(expanded) {
   if (expanded) olderRecords.scrollTop = 0;
 }
 
-function showRoundSummary(round) {
-  $('summary-combo').textContent = round.maxCombo;
-  $('summary-score').textContent = round.score;
+function syncRoundSummary() {
+  if (!landscapePrompt.hidden) {
+    if (roundSummary.open) roundSummary.close();
+    return;
+  }
+  if (!pendingSummary || instructions.open || roundSummary.open) return;
+  $('summary-combo').textContent = pendingSummary.maxCombo;
+  $('summary-score').textContent = pendingSummary.score;
   roundSummary.showModal();
 }
 
 function closeRoundSummary() {
   if (!roundSummary.open) return;
+  pendingSummary = null;
   roundSummary.close();
   showLobby(true);
 }
@@ -270,7 +290,7 @@ function renderStats() {
 
 function setTimer(state) {
   timerState = state;
-  timerLabel.textContent = copy.timer[state];
+  timerLabel.textContent = (touchLayout && copy.touchTimer[state]) || copy.timer[state];
 }
 
 function renderFeedback() {
@@ -412,7 +432,7 @@ function animateEntry({ center, orbs }) {
 }
 
 function begin(now) {
-  if (game.phase !== 'lobby') return;
+  if (game.phase !== 'lobby' || !landscapePrompt.hidden) return;
   const entry = captureEntryOrbs();
   if (entry) {
     entryActions = [];
@@ -488,6 +508,7 @@ function flash(event) {
 function handleGameEvent(event) {
   switch (event.type) {
     case 'start':
+      touchLaunch.disabled = touchRotate.disabled = false;
       fuseWipeStarted = null;
       fuseWhite = 0;
       timeText.removeAttribute('data-fuse-wipe');
@@ -543,6 +564,7 @@ function handleGameEvent(event) {
       flash(event);
       break;
     case 'end': {
+      touchLaunch.disabled = touchRotate.disabled = true;
       lastResult = event.result;
       const previousRounds = readLeaderboard(leaderboardStorage, recentRounds);
       for (const badge of document.querySelectorAll('[data-record-stat]')) {
@@ -560,7 +582,10 @@ function handleGameEvent(event) {
         ? effects.impact.start + MIX_RIPPLE_MS - gameTime()
         : 0;
       const impactDelay = new Promise((resolve) => setTimeout(resolve, Math.max(480, rippleLeft)));
-      void Promise.all([impactDelay, ...ballDrops]).then(() => showRoundSummary(event.round));
+      void Promise.all([impactDelay, ...ballDrops]).then(() => {
+        pendingSummary = event.round;
+        syncRoundSummary();
+      });
       break;
     }
   }
@@ -568,7 +593,7 @@ function handleGameEvent(event) {
 
 function renderFrame() {
   frame = requestAnimationFrame(renderFrame);
-  if (instructionsOpenedAt !== null) return;
+  if (pausedAt !== null) return;
   const now = gameTime();
   game.advance(now);
   let remaining = 0;
@@ -585,17 +610,71 @@ function renderFrame() {
   }
 }
 
+function syncPause() {
+  const blocked = instructions.open || !landscapePrompt.hidden;
+  if (blocked) {
+    pausedAt ??= performance.now();
+  } else if (pausedAt !== null) {
+    pausedDuration += performance.now() - pausedAt;
+    pausedAt = null;
+  }
+}
+
+function renderDisplayModeLabel() {
+  const next = touchLayout ? 'keyboard' : 'touch';
+  displayModeButton.textContent = copy.displayMode[next];
+  displayModeButton.setAttribute('aria-label', copy.displayModeAction[next]);
+  setTimer(timerState);
+}
+
+function syncDisplayMode() {
+  touchLayout = (preferredDisplayMode ?? (touchPrimary.matches ? 'touch' : 'keyboard')) === 'touch';
+  document.documentElement.dataset.controls = touchLayout ? 'touch' : 'keyboard';
+  landscapePrompt.hidden = !touchLayout || !portrait.matches;
+  touchLaunch.hidden = touchRotate.hidden = !touchLayout;
+  displayModeButton.hidden = false;
+  renderDisplayModeLabel();
+  syncPause();
+  syncRoundSummary();
+  if (!gameScreen.hidden && landscapePrompt.hidden) effects.resize();
+}
+
+function bindTouchAction(button, action) {
+  function activate() {
+    if (touchLayout && pausedAt === null && game.phase === 'playing') action(gameTime());
+  }
+
+  let handledTouch = false;
+  button.addEventListener('pointerdown', (event) => {
+    handledTouch = event.pointerType === 'touch';
+    if (handledTouch) activate();
+  });
+  button.addEventListener('click', (event) => {
+    // Touch presses already fired on pointerdown, including a second finger.
+    if (event.detail === 0 || !handledTouch) activate();
+    handledTouch = false;
+  });
+}
+
 window.addEventListener('click', unlockLaunchAudio, { capture: true });
 window.addEventListener('keydown', unlockLaunchAudio, { capture: true });
 startButton.addEventListener('click', () => begin(gameTime()));
+for (const media of [touchPrimary, portrait]) media.addEventListener('change', syncDisplayMode);
+displayModeButton.addEventListener('click', () => {
+  preferredDisplayMode = touchLayout ? 'keyboard' : 'touch';
+  try { storage?.setItem(displayModeKey, preferredDisplayMode); } catch {}
+  syncDisplayMode();
+});
+bindTouchAction(touchLaunch, pressA);
+bindTouchAction(touchRotate, rotate);
 $('open-instructions').addEventListener('click', () => {
-  if (game.phase === 'ended' || instructionsOpenedAt !== null) return;
-  instructionsOpenedAt = performance.now();
+  if (game.phase === 'ended' || instructions.open) return;
   instructions.showModal();
+  syncPause();
 });
 instructions.addEventListener('close', () => {
-  pausedDuration += performance.now() - instructionsOpenedAt;
-  instructionsOpenedAt = null;
+  syncPause();
+  syncRoundSummary();
 });
 $('close-summary').addEventListener('click', closeRoundSummary);
 olderRecordsToggle.addEventListener('click', () => setOlderRecordsExpanded(olderRecords.hidden));
@@ -607,7 +686,7 @@ orbit.addEventListener('animationend', (event) => {
   if (event.animationName === 'spell-jelly') event.target.classList.remove('fusing');
 });
 window.addEventListener('keydown', (event) => {
-  if (instructionsOpenedAt !== null || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (pausedAt !== null || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
   if (roundSummary.open && (event.code === 'KeyA' || event.code === 'KeyL')) {
     event.preventDefault();
     closeRoundSummary();
@@ -648,7 +727,7 @@ function renderLanguage() {
   languageButton.lang = next;
   languageButton.textContent = label;
   languageButton.setAttribute('aria-label', ariaLabel);
-  setTimer(timerState);
+  renderDisplayModeLabel();
   renderAppearanceLabel();
   if (!lobby.hidden && lobbyView) renderLobby();
   if (!gameScreen.hidden) {
@@ -672,4 +751,5 @@ languageButton.disabled = false;
 renderLanguage();
 setAppearance(document.documentElement.dataset.appearance === 'light');
 showLobby();
+syncDisplayMode();
 animateOrbLight(reducedMotion, effects);

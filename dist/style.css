@@ -80,7 +80,10 @@ button { font: inherit; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 button:disabled { opacity: .56; cursor: default; }
 
-.app { position: relative; width: min(100% - 88px, 1300px); margin-inline: auto; }
+.app {
+  position: relative; width: min(100% - 88px, 1300px); margin-inline: auto;
+  padding-block-start: env(safe-area-inset-top);
+}
 .topbar {
   min-height: 76px;
   display: flex;
@@ -88,7 +91,7 @@ button:disabled { opacity: .56; cursor: default; }
   align-items: center;
   gap: 12px;
 }
-.topbar-actions { display: flex; flex: none; gap: inherit; }
+.topbar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: inherit; }
 .button {
   min-height: 42px;
   padding: 9px 16px;
@@ -103,6 +106,15 @@ button:disabled { opacity: .56; cursor: default; }
 .outline { border-color: var(--line); background: transparent; font-size: .86rem; white-space: nowrap; }
 .outline:hover:not(:disabled) { background: var(--button-hover); border-color: var(--button-hover-line); }
 #open-instructions { min-width: 117px; }
+.landscape-prompt {
+  display: grid; place-items: center; min-block-size: 50dvh; margin: 0;
+  padding-inline: 12px; text-align: center; font-size: clamp(1.15rem, 4vw, 1.5rem); font-weight: 650;
+}
+.landscape-prompt:not([hidden]) ~ :is(.lobby, .game) { display: none; }
+
+:root[data-controls="touch"] .app {
+  width: min(1300px, calc(100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right))));
+}
 .appearance { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .appearance-icon { position: relative; flex: none; width: 1.15em; aspect-ratio: 1; }
 .appearance-icon::before, .appearance-icon::after { content: ""; position: absolute; border-radius: 50%; }
@@ -391,6 +403,41 @@ button:disabled { opacity: .56; cursor: default; }
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(max-content, 1fr);
   min-height: 93px; padding-block: 12px;
 }
+.touch-action {
+  --touch-rim: #ffffff73;
+  display: grid; place-content: center; inline-size: var(--touch-size); min-inline-size: 0;
+  aspect-ratio: 1; margin: 0; padding: 5px; border: 1px solid var(--touch-rim); border-radius: 50%;
+  color: var(--text); font: 650 clamp(.72rem, 2.9dvh, .87rem)/1.2 var(--ui-font);
+  text-align: center; cursor: pointer; touch-action: none; user-select: none;
+  background:
+    radial-gradient(ellipse at 29% 18%, #fff6 0%, transparent 37%),
+    radial-gradient(ellipse at 75% 89%, #fff4 0%, transparent 46%),
+    linear-gradient(142deg, #fff3, #ffffff0b 55%, #fff2);
+  box-shadow: inset 1px 1px 2px #fff6, inset -2px -2px 4px #0004;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  -webkit-tap-highlight-color: transparent;
+}
+.touch-action:active:not(:disabled) {
+  transform: scale(.94);
+  background-color: #ffffff26;
+  box-shadow: inset 1px 2px 4px #0004, inset -1px -1px 2px #fff5;
+}
+:root[data-appearance="light"] .touch-action { --touch-rim: #6c6c6c66; }
+:root[data-controls="touch"] .board-foot {
+  --touch-size: clamp(48px, 16dvh, 72px);
+  grid-template-columns: var(--touch-size) minmax(0, 1fr) var(--touch-size);
+  grid-template-areas: "launch feedback rotate" "launch restore rotate";
+  column-gap: clamp(8px, 2.5cqw, 25px);
+  padding-inline: clamp(8px, 2cqw, 22px);
+}
+.touch-launch { grid-area: launch; }
+.touch-rotate { grid-area: rotate; }
+:root[data-controls="touch"] .board-foot .feedback { grid-area: feedback; text-align: center; }
+:root[data-controls="touch"] .board-foot:has(.target[hidden]) .feedback { grid-area: 1 / 2 / 3 / 3; }
+:root[data-controls="touch"] .board-foot .target {
+  grid-area: restore; justify-items: center; justify-self: center; text-align: center;
+}
 .hearts { display: flex; gap: 3px; }
 .hearts .token-icon { width: 35px; height: 32px; }
 .hearts .token-icon[data-selected]::after { inset: 0 2px; }
@@ -542,6 +589,16 @@ button:disabled { opacity: .56; cursor: default; }
   .board { min-height: 0; --radius: clamp(28px, 7.1cqw, 78px); --diameter: clamp(30px, 7.8cqw, 83px); }
   .board-head, .board-foot { padding-block: 7px; }
   .board-foot { min-height: 57px; }
+  :root[data-controls="touch"] .topbar { min-height: 40px; padding-block: 3px; }
+  :root[data-controls="touch"] .topbar .button { min-height: 34px; padding-block: 5px; }
+  :root[data-controls="touch"] .game { padding-block: 3px max(5px, env(safe-area-inset-bottom)); }
+  :root[data-controls="touch"] .board {
+    --radius: clamp(27px, min(7.1cqw, 13dvh), 78px);
+    --diameter: clamp(35px, min(8.6cqw, 18dvh), 83px);
+  }
+  :root[data-controls="touch"] .board-head { padding-block: 5px; }
+  :root[data-controls="touch"] .board-foot { min-height: 0; padding-block: 6px; }
+  :root[data-controls="touch"] .target-formula { --formula-orb-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; }

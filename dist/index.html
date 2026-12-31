@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#141414">
   <title>色球接力 · Color Relay</title>
   <script>
@@ -12,15 +12,16 @@
       }
     } catch {}
   </script>
-  <link rel="stylesheet" href="style.css?v=game-over">
+  <link rel="stylesheet" href="style.css?v=touch-controls">
   <script defer src="lobby-stars.js"></script>
-  <script type="module" src="main.mjs?v=game-over"></script>
+  <script type="module" src="main.mjs?v=touch-controls"></script>
 </head>
 <body>
   <main class="app">
     <header class="topbar">
       <div class="topbar-actions">
         <button id="open-instructions" class="button outline" type="button" data-text="instructions" aria-haspopup="dialog" aria-controls="instructions">游戏说明</button>
+        <button id="display-mode" class="button outline" type="button" hidden>手机</button>
         <button id="appearance" class="button outline appearance" type="button">
           <span class="appearance-icon" aria-hidden="true"></span>
           <span id="appearance-label">浅色模式</span>
@@ -28,6 +29,8 @@
         <button id="language" class="button outline" type="button" lang="en" aria-label="Switch to English" disabled>English</button>
       </div>
     </header>
+
+    <p id="landscape-prompt" class="landscape-prompt" role="status" data-text="landscapePrompt" hidden>请横屏游玩</p>
 
     <section id="lobby" class="lobby" aria-labelledby="lobby-title">
       <div class="intro">
@@ -122,11 +125,13 @@
           </dl>
         </div>
         <div class="board-foot">
+          <button id="touch-launch" class="touch-action touch-launch" type="button" data-text="touchLaunch" hidden>发球</button>
           <div id="feedback" class="feedback" role="status"></div>
           <div id="target" class="target" hidden>
             <span class="target-caption" data-text="target">恢复血量</span>
             <div id="target-formula" class="target-formula" role="img"></div>
           </div>
+          <button id="touch-rotate" class="touch-action touch-rotate" type="button" data-text="touchRotate" hidden>转动轨道</button>
         </div>
       </div>
     </section>
@@ -139,6 +144,7 @@
       <dt><kbd>L</kbd></dt>
       <dd data-text="instructionsTurn">旋转右侧轨道</dd>
     </dl>
+    <p data-text="instructionsTouch">手机横屏时，左侧按钮发球，右侧按钮转动轨道。</p>
     <p data-text="instructionsMatch">让同色球相撞得分。</p>
     <p data-text="instructionsRestore">当彩球占用一格血量时，混出对应颜色即可恢复一颗红心。</p>
     <form method="dialog">
